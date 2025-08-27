@@ -5,6 +5,14 @@ Chaque dossier renvoie au rapport complet correspondant.
 
 ---
 
+## Profil TryHackMe
+
+[![TryHackMe](https://tryhackme-badges.s3.amazonaws.com/expyth0n.png)](https://tryhackme.com/p/expyth0n)
+
+Profil : [tryhackme.com/p/expyth0n](https://tryhackme.com/p/expyth0n)
+
+---
+
 ## Structure du dépôt
 
 - **01_osint/**  

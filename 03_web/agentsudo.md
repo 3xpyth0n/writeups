@@ -1,9 +1,6 @@
 
 # TryHackMe — Agent Sudo
 
-Room : <https://tryhackme.com/room/agentsudoctf>  
-But : résoudre pas à pas la room **Agent Sudo**, en expliquant chaque étape et en donnant toutes les commandes pour reproduire.
-
 ---
 
 ## 0) Contexte & plan d’attaque
