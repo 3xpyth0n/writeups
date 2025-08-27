@@ -23,6 +23,7 @@ Chaque dossier renvoie au rapport complet correspondant.
   - [Overpass](https://tryhackme.com/room/overpass) : contournement d’authentification
   - [RootMe](https://tryhackme.com/room/rootme) : upload PHP → reverse shell
   - [Tom Ghost](https://tryhackme.com/room/tomghost) : Ghostcat (Tomcat AJP) → LFI
+  - [Agent Sudo](https://tryhackme.com/room/agentsudoctf) : Scan web, métadonnées et sténographie + privesc 
 
 - **04_systemes/**  
   - [Billing](https://tryhackme.com/room/billing) : CVE Linux initial + privesc
