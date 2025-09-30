@@ -32,6 +32,7 @@ Profil : [tryhackme.com/p/expyth0n](https://tryhackme.com/p/expyth0n)
   - [Kenobi](https://tryhackme.com/room/kenobi) : ProFTPD, NFS et PATH hijacking
   - [Bounty Hacker](https://tryhackme.com/room/cowboyhacker) : FTP anonyme, SSH et tar wildcard
 
+  - [Bounty Hacker](https://tryhackme.com/room/bountyhacker) : write-up détaillé
 - **03_web/**
   - [Ignite](https://tryhackme.com/room/ignite) : Fuel CMS et RCE
   - [Anthem](https://tryhackme.com/room/anthem) : web Windows et acces RDP
