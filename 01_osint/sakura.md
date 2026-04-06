@@ -1,99 +1,236 @@
-# TryHackMe — Sakura
+# TryHackMe - Sakura
+
+**Objectif :** reconstituer l'identite numerique d'une cible en partant d'une image SVG, puis pivoter vers GitHub, PGP, Twitter, blockchain, Wi-Fi geolocalise et indices de voyage, jusqu'a relier alias, e-mail, nom reel, portefeuille crypto et localisation probable.
 
 ---
 
-## Vue d’ensemble
+## Introduction
 
-**But de la room.** Reconstituer l’identité et les traces d’un « attaquant » à partir d’indices laissés en ligne (image, dépôts publics, réseaux sociaux, traces crypto, etc.). La progression se fait par petites hypothèses vérifiables : métadonnées d’image, recherches par identifiant, historiques Git, et pivots vers des plateformes spécialisées (explorateurs blockchain, cartographie Wi‑Fi, etc.).
+La room **Sakura** est une room OSINT plus dense que la moyenne. Contrairement a une room purement "Q/R", elle demande de construire une enquete progressive :
 
-**Outils clés utilisés.**\
-`exiftool` (métadonnées), inspection de SVG (code source), moteurs de recherche, dépôts GitHub, `gpg` (lecture de clé PGP), explorateur blockchain (Etherscan), Tor + DeepPaste, WiGLE (cartographie Wi‑Fi), recherche d’images (Google Lens/Yandex), Google Maps/Street View, Wayback Machine.
+- partir d'un support initial
+- identifier un alias
+- recouper cet alias sur plusieurs plateformes
+- extraire des traces techniques ou sociales
+- verifier systematiquement chaque hypothese
 
----
-
-## 1) TIP‑OFF — partir d’une **image** (SVG)
-
-**Idée.** Un SVG est du texte. On l’ouvre dans un éditeur / les DevTools (F12) et on lit le code ou on passe `exiftool` pour extraire les métadonnées.
-
-**Résultat.** Le chemin d’export dans les métadonnées révèle un **nom d’utilisateur** dans le répertoire `/home/<username>/…`.
-
-- **Username trouvé :** `SakuraSnowAngelAiko`\
-  **Comment :**
-  ```bash
-  exiftool sakurapwnedletter.svg
-  ```
-  Le champ `Export-filename` contenait un chemin du type `/home/SakuraSnowAngelAiko/Desktop/...`. (Même résultat si on lit directement le SVG.)
+Ce type de room est tres utile pour apprendre a ne pas s'arreter au premier pseudo retrouve. L'interet n'est pas seulement l'information finale, mais la **chaine de pivots**.
 
 ---
 
-## 2) RECON — recouper **identité** et **e‑mail**
+## Point de depart - le SVG
 
-Avec un identifiant unique en main, j’ai lancé une recherche et visité les profils pertinents (ici **GitHub**). On y trouve un dépôt **PGP** avec une **clé publique**.
+Le point de depart est une image SVG. Premier reflexe : ne pas la regarder comme un simple visuel, mais comme un fichier texte potentiellement bavard.
 
-- **E‑mail extrait de la clé PGP :** `SakuraSnowAngel83@protonmail.com`\
-  **Comment :** récupération de la clé publique depuis le repo PGP, import/parse via `gpg`, lecture du bloc `uid`.
+Je commence par :
 
-- **Nom réel :** *Aiko Abe*\
-  **Comment :** la recherche de l’alias renvoie vers des profils (LinkedIn/Twitter) exposant le nom complet.
+```bash
+exiftool sakurapwnedletter.svg
+```
 
----
+Je peux aussi lire directement le contenu du SVG dans un editeur de texte.
 
-## 3) UNVEIL — **traces crypto** (wallet, pool, actifs)
+Les metadonnees montrent un chemin d'export de type :
 
-En parcourant les repos GitHub (au‑delà des dépôts « épinglés »), un repo `` contient dans l’**historique des commits** une ligne de configuration de miner (stratum) avec une **adresse Ethereum**.
+```text
+/home/SakuraSnowAngelAiko/Desktop/...
+```
 
-- **Adresse crypto :** `0xa102397***B53abB6ef`\
-  **Comment :** commit « Update miningscript » dans le repo `ETH`.
+Cela donne le premier pivot fiable :
 
-- **Vérifications & détails de paiements :** sur **Etherscan**, l’adresse montre des paiements du **pool Ethermine** (notamment le **23 janvier 2021** UTC) ainsi que des mouvements **Tether** (USDT) en plus d’Ethereum.\
-  **Pool :** *Ethermine* — **Actifs :** *Ethereum* (+ **Tether**).
+```text
+SakuraSnowAngelAiko
+```
 
----
+### Reponse cle
 
-## 4) TAUNT — **Twitter** & indices « cachés »
-
-Un compte Twitter est rattaché à l’alias.
-
-- **Handle actuel :** `@Sakura***Aiko`\
-  **Comment :** repéré via recherche par identifiant.
-
-Dans les tweets, deux mots en MAJUSCULES (« **DEEP** », « **PASTE** ») orientent vers un service **.onion** nommé **DeepPaste**, où se trouve un **lien** (avec un *md5 id*) vers une page listant des **SSIDs & mots de passe Wi‑Fi** (preuve de concept OSINT, *sans* connexion active).
-
-- **URL .onion (DeepPaste) contenant les SSID/mots de passe :** page `show.php?md5=0a5c6e136a98a60b8a21643ce8c15a74` sur le domaine DeepPaste v3.\
-  **Comment :** résolution de l’adresse v3 via des annuaires .onion, puis ouverture via Tor en injectant l’id MD5 repéré dans les tweets.
-
-- **BSSID du Wi‑Fi « Home » :** `84:AF:EC:34:FC:F8`\
-  **Comment :** à partir d’un **SSID** listé (ex. « DK1F‑G »), utilisation de **WiGLE** (recherche avancée) pour récupérer le **BSSID** (identifiant MAC du point d’accès).
+**Username / alias initial:** `SakuraSnowAngelAiko`
 
 ---
 
-## 5) HOMEBOUND — **géolocalisation** & itinéraires
+## Pivot vers les plateformes publiques
 
-Plusieurs publications (photo, carte en vol, etc.) permettent de recouper des lieux :
+Avec un alias suffisamment distinctif, je passe a une recherche web large puis a une recherche ciblee sur :
 
-- **Aéroport le plus proche du spot photo « pré‑vol » :** **DCA** (Ronald Reagan Washington National Airport).\
-  **Comment :** la photo montre au loin le **Washington Monument** et le **Capitol** → DCA est l’aéroport commercial le plus proche (code **DCA**).
+- GitHub
+- réseaux sociaux
+- moteurs classiques
 
-- **Dernière escale (layover) :** **HND** (Tokyo–Haneda).\
-  **Comment :** recherche d’images/résultats pour la photo de lounge → correspond à **Haneda**.
-
-- **Lac visible sur la carte en vol :** **Lake Inawashiro**.\
-  **Comment :** concordance de la carte partagée (îles, tracé) avec le **lac Inawashiro** sur Google Maps.
-
-- **Ville « home » la plus probable :** **Hirosaki**.\
-  **Comment :** cohérence entre SSID « City Free Wi‑Fi » listé (entrée `HIROSAKI_Free_Wi‑Fi` / recherche WiGLE) et trajectoires évoquées sur Twitter.
+Le profil GitHub associe a cet alias expose plusieurs depots, dont un lie a **PGP**.
 
 ---
 
-## 7) Notes de méthode
+## PGP - recuperation de l'e-mail
 
-- **Images (SVG/JPG/PNG)** : toujours vérifier **EXIF** (`exiftool`) *et* le **contenu** des formats texte (SVG, PDF). De simples champs « chemin de fichier » ou « titre de doc » révèlent des **usernames**.
-- **Identifiants uniques** : pivoter vers GitHub/Twitter/LinkedIn/Reddit et chercher des dépôts, clés PGP, historiques, *commits* qui « parlent trop ».
-- **Crypto** : les **blockchains** sont publiques → une adresse trouvée (via un repo) s’**audite** (Etherscan) : **dates, pools, tokens**.
-- **Dark web OSINT** : rester en **lecture seule** (Tor), identifier des **pastes** liés à des indices (hash/id).
-- **Wi‑Fi** : **WiGLE** (compte gratuit) pour lier **SSID** ↔ **BSSID** ↔ **zone**.
-- **IMINT/Géoloc** : motifs urbains (monuments), **reverse image search**, puis **Google Maps/Street View** pour confirmer.
+Dans le depot PGP, une cle publique est disponible. Je la recupere puis je l'inspecte :
+
+```bash
+gpg --import sakura.asc
+gpg --list-keys
+gpg --fingerprint
+```
+
+Le champ `uid` permet d'extraire l'adresse e-mail :
+
+```text
+SakuraSnowAngel83@protonmail.com
+```
+
+### Reponse cle
+
+**Adresse e-mail:** `SakuraSnowAngel83@protonmail.com`
 
 ---
+
+## Recoupement social - nom reel
+
+A partir de l'alias, puis de l'e-mail et des plateformes recoupees, on aboutit au nom reel suivant :
+
+```text
+Aiko Abe
+```
+
+Le point important ici est la methode :
+
+1. partir d'un pseudonyme
+2. verifier la coherence sur plusieurs profils
+3. ne retenir un nom reel que lorsqu'il apparait de facon convergente
+
+### Reponse cle
+
+**Nom reel:** `Aiko Abe`
+
+---
+
+## Pivot crypto - depot GitHub et wallet Ethereum
+
+En parcourant les depots GitHub, il ne faut pas se limiter aux fichiers courants. Les historiques de commit et les scripts sont souvent plus parlants.
+
+Dans un depot relie a du minage Ethereum, un script ou un commit expose une adresse wallet.
+
+La room conduit a une adresse Ethereum associee a la cible. Je la verifie ensuite sur **Etherscan**.
+
+Ce recoupement permet d'identifier :
+
+- l'adresse
+- le pool de minage
+- les tokens manipules
+
+L'activite du wallet montre notamment une utilisation de :
+
+```text
+Ethermine
+```
+
+et des traces sur :
+
+- Ethereum
+- Tether
+
+L'interet ici n'est pas la speculation, mais la **traçabilité** de l'activite.
+
+---
+
+## Pivot Twitter puis DeepPaste
+
+En recherchant le compte Twitter rattache a l'alias, on retrouve un handle du type :
+
+```text
+@Sakura...Aiko
+```
+
+Dans les tweets, deux mots ecrits en majuscules orientent vers **DEEP** et **PASTE**, soit un hint vers une plateforme onion de type **DeepPaste**.
+
+En suivant cette piste via Tor, on retrouve une page contenant des informations reliees a des SSID et mots de passe Wi-Fi.
+
+La room ne cherche pas a faire "du dark web" pour le principe. Elle veut surtout montrer qu'un indice social peut orienter vers une ressource plus technique.
+
+---
+
+## WiGLE - BSSID et geolocalisation Wi-Fi
+
+Parmi les donnees retrouvees, un SSID peut etre recoupe avec **WiGLE** pour obtenir :
+
+- un ou plusieurs BSSID
+- une zone geographique probable
+
+Le BSSID associe au Wi-Fi "Home" est le suivant :
+
+```text
+84:AF:EC:34:FC:F8
+```
+
+### Reponse cle
+
+**BSSID du Wi-Fi Home:** `84:AF:EC:34:FC:F8`
+
+Cette etape est interessante parce qu'elle fait le lien entre :
+
+- une fuite d'information applicative ou paste
+- et une geolocalisation physique probable
+
+---
+
+## Geolocalisation et deplacements
+
+Plusieurs indices visuels et contextuels dans les publications permettent de reconstituer des deplacements.
+
+Les deplacements reconstitues pointent notamment vers :
+
+- l'aeroport **DCA** comme aeroport proche d'un spot photo lie a Washington
+- une escale a **HND** (Tokyo Haneda)
+- la presence de **Lake Inawashiro** sur une carte en vol
+- une ville de rattachement probable : **Hirosaki**
+
+Le point important ici est de ne jamais valider un lieu sur un seul indice :
+
+- monument
+- orientation
+- carte de vol
+- service Wi-Fi local
+
+Ce sont les recoupements qui rendent la conclusion credible.
+
+---
+
+## Methodologie complete employee
+
+Sur cette room, la sequence gagnante est la suivante :
+
+1. analyser la metadonnee du fichier source
+2. extraire un alias fiable
+3. pivoter vers GitHub
+4. exploiter PGP pour obtenir un e-mail
+5. recouper l'identite via reseaux sociaux
+6. fouiller les commits et scripts
+7. suivre les traces crypto
+8. exploiter les indices sociaux vers des ressources profondes
+9. geolocaliser via WiGLE, cartes et indices de voyage
+
+Autrement dit, on ne "trouve pas Sakura" d'un coup. On assemble peu a peu des morceaux d'identite numerique.
+
+---
+
+## Ce qu'il fallait retenir
+
+La force de **Sakura**, c'est qu'elle apprend a faire des pivots propres :
+
+- pseudo -> depot
+- depot -> cle PGP
+- PGP -> e-mail
+- e-mail / alias -> reseaux sociaux
+- social -> onion hint
+- onion -> SSID
+- SSID -> BSSID / zone
+- scripts -> wallet
+- wallet -> activite publique
+
+Chaque pivot est raisonnable, reproductible et surtout verifiable.
+
+---
+
+## Conclusion
+
+**Sakura** est une tres bonne room d'OSINT avancée parce qu'elle montre qu'une identite numerique ne fuit presque jamais par un seul canal. C'est l'accumulation de petits indices techniques, sociaux et geographiques qui finit par produire un profil coherent.
 
 ***Auteur*** *: Saad Idrissi*
